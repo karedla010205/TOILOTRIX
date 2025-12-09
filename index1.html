@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Base Pattern</title>
+    <style>
+        body { font-family: Arial; margin: 50px; }
+        canvas { border: 1px solid #692a2a; margin-top: 50px; }
+        #canvas {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    border: 2px solid black;
+        }
+</style>
+
+</head>
+<body>
+
+<h2>Dynamic Blouse Pattern</h2>
+
+<label>Blouse Length:</label>
+<input type="number" id="length"><br><br>
+
+<label>Blouse Width:</label>
+<input type="number" id="width" ><br><br>
+
+<button onclick="drawBlouse()">Draw Pattern</button><br><br>
+
+<canvas id="canvas" width="600" height="600"></canvas><br>
+
+<label>Rotate pattern:</label>
+<input type="range" id="angle" min="-360" max="360" value="0" oninput="drawBlouse()"><br><br>
+
+<script>
+let scale = 30;
+
+// Draw line or curve
+function drawCurve(ctx, pts) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    if (pts.length == 2) ctx.lineTo(pts[1].x, pts[1].y);
+    else if (pts.length == 3) ctx.quadraticCurveTo(pts[1].x, pts[1].y, pts[2].x, pts[2].y);
+    else if (pts.length == 4) ctx.bezierCurveTo(pts[1].x, pts[1].y, pts[2].x, pts[2].y, pts[3].x, pts[3].y);
+    ctx.stroke();
+}
+
+// Draw grid (always fixed)
+function drawGrid(ctx, w, h, step) {
+    ctx.strokeStyle = "lightgray";
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= w; x += step) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+    for (let y = 0; y <= h; y += step) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+}
+
+// Main function
+function drawBlouse() {
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const L = Number(document.getElementById("length").value);
+    const W = Number(document.getElementById("width").value);
+    const angle = Number(document.getElementById("angle").value);
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // --- Draw grid first, fixed ---
+    drawGrid(ctx, canvas.width, canvas.height, 30);
+
+    ctx.save();
+
+    // Rotate pattern around canvas center
+    ctx.translate(canvas.width/2, canvas.height/2);
+    ctx.rotate(angle * Math.PI / 180);
+    ctx.translate(-canvas.width/2, -canvas.height/2);
+
+    // Set origin bottom-left for pattern
+    ctx.save();
+    ctx.translate(0, canvas.height);
+    ctx.scale(1, -1);
+
+    ctx.strokeStyle = "black";
+    ctx.lineWidth = 2;
+
+    // Base pattern points
+    const baseCps = [
+        [[1,1], [10,1]],
+        [[8,1], [8,9]],
+        [[10,1], [10,9]],
+        [[10,9], [8,9]],
+        [[1,1], [1,6]],
+        [[1,6], [4,6], [3,6], [2.5,15]],
+        [[2.5,15], [5,15]],
+        [[5,15], [5,10], [5.8,9], [8,9]]
+    ];
+
+    // Scale points dynamically
+    const cps = baseCps.map(segment => segment.map(p => ({
+        x: (p[0]/10) * W * scale,
+        y: (p[1]/15) * L * scale
+    })));
+
+    cps.forEach(cp => drawCurve(ctx, cp));
+
+    ctx.restore();
+    ctx.restore();
+}
+
+// Initial draw
+drawBlouse();
+</script>
+
+</body>
+</html>

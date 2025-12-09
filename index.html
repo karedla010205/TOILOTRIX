@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Blousebase</title>
+    <h1 style="color:rgb(255, 0, 123)">Customized Page</h1>
+
+    <style>
+        body { font-family: Arial; margin: 40px; }
+    
+        /* Layout wrapper for Y-axis, canvas, and X-axis */
+        .layout {
+            display: grid;
+            grid-template-columns: auto 1000px;
+            grid-template-rows: 400px auto;
+            gap: 5px;
+        }
+
+        /* Y-axis numbers */
+        #yNumbers {
+            display: flex;
+            flex-direction: column-reverse;
+            height: 400px;
+        }
+        #yNumbers div {
+            height: 10px;
+            font-size: 8px;
+            text-align: right;
+            padding-right: 3px;
+        }
+
+        /* X-axis numbers */
+        #xNumbers {
+            display: flex;
+            flex-direction: row;
+            width: 700px;
+        }
+        #xNumbers div {
+            width: 10px;
+            font-size: 8px;
+            text-align: center;
+        }
+
+        canvas {
+            border: 2px solid black;
+        }
+    </style>
+</head>
+
+<body>
+
+
+<label>Enter Blouse Length:</label>
+<input type="number" id="length"><br><br>
+
+<label>Enter Blouse Width:</label>
+<input type="number" id="width"><br><br>
+
+<button onclick="drawBlouse()">Get pattern</button>
+<br><br>
+
+<br>
+
+<label>Rotate (degrees):</label>
+<input type="range" id="angle" min="-360" max="360" value="0" oninput="drawBlouse()">
+
+
+<!-- Layout: Y Numbers | Canvas, then X Numbers below -->
+<div class="layout">
+    <div id="yNumbers"></div>
+    <canvas id="canvas" width="400" height="400"></canvas>
+    <div></div>
+    <div id="xNumbers"></div>
+</div>
+
+
+<script>
+
+// Draw axis numbers outside the canvas
+function drawAxisNumbers(scale) {
+    const xBox = document.getElementById("xNumbers");
+    const yBox = document.getElementById("yNumbers");
+
+    xBox.innerHTML = "";
+    yBox.innerHTML = "";
+
+    // X-axis numbers (0 → 400/scale)
+    for (let i = 0; i <= 400 / scale; i++) {
+        let div = document.createElement("div");
+        div.textContent = i;
+        xBox.appendChild(div);
+    }
+
+    // Y-axis numbers (400/scale → 0)
+    for (let i = 0; i <= 400 / scale; i++) {
+        let div = document.createElement("div");
+        div.textContent = i;
+        yBox.appendChild(div);
+    }
+}
+
+
+// Bezier curve drawing
+function drawCurve(ctx, points) {
+    ctx.beginPath();
+    ctx.moveTo(points[0].x, points[0].y);
+    ctx.bezierCurveTo(
+        points[1].x, points[1].y,
+        points[1].x, points[1].y,
+        points[2].x, points[2].y
+    );
+    ctx.stroke();
+}
+
+
+// Draw grid
+function drawGrid(ctx, width, height, scale) {
+    ctx.strokeStyle = "lightgray";
+    ctx.lineWidth = 0.5;
+
+    for (let x = 0; x <= width; x += scale) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+    }
+
+    for (let y = 0; y <= height; y += scale) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+    }
+}
+
+
+// Main draw function
+function drawBlouse() {
+    const L = parseFloat(document.getElementById('length').value) || 0;
+    const W = parseFloat(document.getElementById('width').value) || 0;
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const scale = 10;
+
+    // Draw axis numbers
+    drawAxisNumbers(scale);
+
+    const angle = parseFloat(document.getElementById("angle").value);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.translate(0, canvas.height);
+    ctx.scale(1, -1);
+
+    // Draw grid
+    drawGrid(ctx, canvas.width, canvas.height,scale);
+
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "black";
+
+    // Rotation
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(angle * Math.PI / 180);
+    ctx.translate(-canvas.width / 2, -canvas.height / 2);
+
+
+    // === Outer Box ===
+    let xs = [W+5, W+15, W+15, W+13, W+13];
+    let ys = [1, 1, L - 6, L - 6, 1];
+
+    ctx.beginPath();
+    ctx.moveTo(xs[0] * scale, ys[0] * scale);
+    for (let i = 1; i < xs.length; i++) {
+        ctx.lineTo(xs[i] * scale, ys[i] * scale);
+    }
+    ctx.stroke();
+
+    // Top line
+    ctx.beginPath();
+    ctx.moveTo(10 * scale, L * scale);
+    ctx.lineTo((W + 11.5) * scale, L * scale);
+    ctx.stroke();
+
+
+    // Curves for blouse pattern
+    const curves = [
+        [[10, L], [9, L-3], [5, L-2]],
+        [[5, L-2], [5, L-4], [6, L-5]],
+        [[6, L-5], [5, L-10], [W+5, 1]],
+        [[W+11.5, L], [W+11, L-7], [W+13, L-6]]
+    ];
+
+    curves.forEach(cp => {
+        const pts = cp.map(p => ({
+            x: p[0] * scale,
+            y: p[1] * scale
+        }));
+        drawCurve(ctx, pts);
+    });
+
+    ctx.restore();
+}
+
+</script>
+
+</body>
+</html>
